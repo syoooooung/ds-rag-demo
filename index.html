@@ -99,12 +99,19 @@ body:not(.started) .chips button:first-child{border-color:var(--accent);color:va
 .gen{display:grid;grid-template-columns:minmax(180px,.9fr) 150px minmax(240px,1.3fr);gap:14px 18px;align-items:center}
 .gen .lcol{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .gen .orig{font-size:12px;color:var(--dim);border:1px dashed var(--line);border-radius:6px;padding:6px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.llm{position:relative;justify-self:center;width:118px;height:118px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;text-align:center;background:var(--bg2)}
+.llm{position:relative;justify-self:center;width:124px;height:124px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center}
+.llm svg{width:34px;height:34px;margin-bottom:5px;fill:none;stroke:var(--accent2);stroke-width:1.6;stroke-linecap:round;transition:stroke .3s,filter .3s,transform .3s}
+.llm::before,.llm::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:1px solid var(--accent);opacity:0;pointer-events:none}
+.llm.busy::before{animation:ring 1.1s var(--ease) infinite}.llm.busy::after{animation:ring 1.1s .4s var(--ease) infinite}
+@keyframes ring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.5);opacity:0}}
+.llm svg .spark{fill:var(--accent2);stroke:none;transform-origin:24px 24px;transition:fill .3s}
 .llm b{font:var(--mono);letter-spacing:.14em;color:var(--ink);font-weight:400}
 .llm small{display:block;font:var(--mono);color:var(--dim);letter-spacing:.08em}
-.llm::before,.llm::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:1px solid var(--accent);opacity:0}
-.llm.busy::before{animation:ring 1.1s var(--ease) infinite}.llm.busy::after{animation:ring 1.1s .4s var(--ease) infinite}
-@keyframes ring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.55);opacity:0}}
+.llm.busy svg{stroke:var(--accent);filter:drop-shadow(0 0 7px rgba(116,170,240,.75));animation:llmp 1.1s var(--ease) infinite}
+.llm.busy svg .spark{fill:var(--accent);animation:spin 2.2s linear infinite}
+@keyframes llmp{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes spin{to{transform:rotate(360deg)}}
 .sq{border:1px solid var(--line);border-left:2px solid var(--accent);background:var(--bg2);padding:10px 14px;border-radius:4px;font-size:15px;min-height:2.8em}
 .sq i{font:var(--mono);font-style:normal;letter-spacing:.1em;color:var(--accent);margin-right:8px}
 .sq em{font-style:normal;color:var(--accent2);box-shadow:inset 0 -1px 0 var(--accent2)}
@@ -227,10 +234,11 @@ footer a{text-decoration:none;color:var(--ink)}
   .rail li{border-left:0;padding:6px 10px 6px 16px;white-space:nowrap;font-size:12px}
   .rail li::before{left:2px;top:12px}
   .rail li small{display:none}
+  .llm{width:98px;height:98px}
+  .llm svg{width:26px;height:26px}
   .stage{scroll-margin-top:76px}
   .ctl{margin-top:8px}
   .gen,.ret,.gwrap,.gs,.llmwrap{grid-template-columns:1fr}
-  .llm{width:88px;height:88px}
   .chunks{grid-template-columns:1fr 1fr}
 }
 @media(prefers-reduced-motion:reduce){
@@ -332,7 +340,7 @@ footer a{text-decoration:none;color:var(--ink)}
       <p class="cap">고른 청크와 원 질문만 프롬프트에 넣습니다. <b>배경지식 없이 컨텍스트만으로</b> 답하게 하고, 순위 질문은 이름만 답합니다.</p>
       <div class="llmwrap">
         <div class="prompt" id="prompt"></div>
-        <div class="llm" id="llm2"><div><b>GPT-4o</b><small>answer</small></div></div>
+        <div class="llm" id="llm2"></div>
         <div class="ans" id="ans"><p class="al">Answer</p><p class="big" id="abig"></p><p class="ev" id="aev"></p></div>
         <div class="sum" id="sum"></div>
       </div>
@@ -459,6 +467,9 @@ async function fly(from,to,ms=600,keep){const id=runId;if(!from||!to)throw 'canc
     {transform:`translate(${b.left-a.left}px,${b.top-a.top}px)`,width:b.width+'px',height:b.height+'px',opacity:keep?1:.85}],{duration:ms/speed,easing:'cubic-bezier(.2,.7,.2,1)',fill:'forwards'});
   await an.finished.catch(()=>{});c.remove();if(id!==runId)throw 'cancel';to.classList.remove('hid')}
 async function type(el,text,cps=38){const k='value' in el?'value':'textContent';el[k]='';el.classList.add('cursor');for(const ch of text){el[k]+=ch;await wait(1000/cps)}el.classList.remove('cursor')}
+// AI 칩 아이콘: 둘레 핀이 달린 칩 안에 네 꼭지 스파크
+const AI_ICON='<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="11" width="26" height="26" rx="6"/><path d="M18 5v6M24 5v6M30 5v6M18 37v6M24 37v6M30 37v6M5 18h6M5 24h6M5 30h6M37 18h6M37 24h6M37 30h6"/><path class="spark" d="M24 15.5c.7 4.6 3.9 7.8 8.5 8.5-4.6.7-7.8 3.9-8.5 8.5-.7-4.6-3.9-7.8-8.5-8.5 4.6-.7 7.8-3.9 8.5-8.5z"/></svg>';
+const llmHTML=sub=>`${AI_ICON}<b>GPT-4o</b><small>${sub}</small>`;
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const svgEl=(tag,attrs={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e};
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -499,7 +510,7 @@ async function stSeg(S){const sent=$('#sent');
 
 // ── 02 하위 질문: 조각 + 원 질문 전체 → LLM → 조각당 하위 질문 1개 (개체 보존 표시) ──
 async function stSub(S){const g=$('#gen');const n=S.segments.length;
-  const llm=el('div','llm','<div><b>GPT-4o</b><small>few-shot</small></div>');llm.style.cssText=`grid-column:2;grid-row:1/span ${n}`;g.appendChild(llm);
+  const llm=el('div','llm',llmHTML('few-shot'));llm.style.cssText=`grid-column:2;grid-row:1/span ${n}`;g.appendChild(llm);
   S.segments.forEach((t,i)=>{const l=el('div','lcol');l.style.cssText=`grid-column:1;grid-row:${i+1}`;
     l.appendChild(el('div','seg hid',`<i>S${i+1}</i>${esc(t)}`));l.appendChild(el('div','orig ghost','+ 원 질문 전체 · '+esc(S.query)));g.appendChild(l);
     const sq=el('div','sq ghost',`<i>SQ${i+1}</i><span></span>`);sq.style.cssText=`grid-column:3;grid-row:${i+1}`;g.appendChild(sq)});
@@ -633,6 +644,7 @@ async function stLLM(S){const pr=$('#prompt'),sel=[...$('#tray').querySelectorAl
   for(const d of $('#sum').children)await show(d,120)}
 
 // ── 입력·컨트롤 ──
+$('#llm2').innerHTML=llmHTML('answer');
 SAMPLES.forEach((S,i)=>{const b=el('button','',`<i>Q${i+1}</i>${esc(S.query)}`);b.dataset.id=S.id;b.onclick=()=>{$('#q').value='';$('#hint').textContent='';run(S)};$('#chips').appendChild(b)});
 $('#form').onsubmit=e=>{e.preventDefault();const v=$('#q').value.trim();
   const S=SAMPLES.find(s=>s.query===v)||SAMPLES.find(s=>s.segments.slice(1).every(seg=>v.includes(seg.split(' ').pop())));
